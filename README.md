@@ -1,4 +1,10 @@
+<p align="center"><img src="assets/logo.svg" alt="Rationale" width="460"></p>
+
 # Rationale — a river poker solver that explains itself
+
+**Project website:** https://ucla-cs188-fall26.github.io/market-arbitrage-poker/ · **Live app (no install):** https://ucla-cs188-fall26.github.io/market-arbitrage-poker/app/
+
+> **Final submission (CS 188 Core Assignment 4):** branch `final`. The commit is listed in our submission PDF.
 
 Most solvers give you a grid of colours and a number. Rationale solves a heads-up no-limit
 hold'em **river** spot to near-equilibrium (GTO) and then tells you, in plain language and with
@@ -10,8 +16,10 @@ CS 188 (HCI), Fall 2026 · Woyu Wang, King Bi, Kaveh Malekzadeh
 
 ## Core scenario
 
-1. Pick an example spot (or **Set up your own hand**: board, pot, stack, both ranges, bet sizes, your hand).
-2. The app solves the river in about a second in your browser.
+1. Pick an example spot (or **Set up your own hand**: board, pot, stack, your hand, and who each player is).
+   Describe each player by type and by how they played the hand. Rationale builds their range from that and the board.
+   Experts can still edit the exact range text or paint the 13×13 grid under "Fine-tune".
+2. The app solves the river in about a second, in a background Web Worker with a progress bar and a Cancel button.
 3. It jumps to your decision and shows the best play, the EV of every option, and a list of reasons.
 4. Tap any action to play it and see the opponent's response, or tap any hand in the grid to see why
    that hand (yours or the opponent's) is played that way. Hover or tap any dotted-underlined term (EV, MDF, blockers, ...) for a beginner definition.
@@ -29,6 +37,9 @@ npm start            # serves the app at http://localhost:5173
 
 Open http://localhost:5173 in your browser. (Any static server works too, e.g. `python3 -m http.server 5173`.
 Opening `index.html` directly from disk will not work because browsers block ES modules on `file://`.)
+
+To try the three range-picker prototypes from our parallel prototyping, add `?picker=grid`, `?picker=profile` (default) or
+`?picker=board` to the URL and click **Set up your own hand**.
 
 Run the tests:
 
@@ -58,7 +69,10 @@ src/engine/
   spot.js       board + ranges -> weighted combos; O(n) card-removal-aware showdown sums
   solver.js     vectorised CFR+ (alternating updates, linear averaging), exploitability, EV per action
   explain.js    reasons per hand and range-level summaries, all computed from the solution
+  worker.js     runs the solve in a Web Worker (progress + cancel)
 src/ui/         plain JavaScript UI (no framework), range editor dialog
+  pickers.js    the three range pickers (grid + quick fills, player profile, board strength)
+docs/           project website (GitHub Pages); `npm run build:site` copies the app into docs/app
 src/presets.js  example spots
 ```
 
@@ -75,5 +89,7 @@ src/presets.js  example spots
 ## Limits (prototype)
 
 * River only. Turn and flop spots need chance nodes and are planned next.
+* The player-profile ranges come from a heuristic (Chen-formula preflop order, shaped by hand strength on the board), not from real player data.
+* Reasons for hands that almost never reach a spot are flagged as low confidence: the solver spends little effort on them.
 * Ranges in the presets are estimates of how players arrive at the river, not solved preflop ranges.
 * Bet sizes are limited to the ones you enter (more sizes make the tree bigger and slower).
