@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rationale — the river solver that explains itself</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
+  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img class="logo" src="assets/logo-mark.svg" alt="" width="38" height="38">
+      <div>
+        <h1>Rationale</h1>
+        <p class="tag">A river solver that tells you why</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <label class="preset-pick">
+        <span>Example spot</span>
+        <select id="preset"></select>
+      </label>
+      <button id="edit-spot" class="btn ghost">Set up your own hand</button>
+    </div>
+  </header>
+
+  <section class="felt" id="felt"></section>
+
+  <main class="layout">
+    <section class="col-strategy">
+      <div id="action-bar" class="panel action-bar"></div>
+      <div class="panel grid-panel">
+        <div class="panel-head">
+          <h2 id="grid-title">Range</h2>
+          <div id="legend" class="legend"></div>
+        </div>
+        <div id="grid" class="grid" role="grid" aria-label="Strategy for each starting hand"></div>
+        <div id="combos" class="combos"></div>
+      </div>
+      <div id="summary" class="panel summary"></div>
+    </section>
+    <aside class="col-explain">
+      <div id="explain" class="panel explain"></div>
+    </aside>
+  </main>
+
+  <footer class="foot" id="foot"></footer>
+
+  <dialog id="editor" class="editor">
+    <form method="dialog" id="editor-form"></form>
+  </dialog>
+
+  <div id="solving" class="solving" hidden>
+    <div class="solving-card">
+      <p id="solving-text">Solving…</p>
+      <div class="meter"><span id="solving-bar"></span></div>
+      <p class="muted small" id="solving-sub"></p>
+      <button type="button" class="btn" id="solving-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <script type="module" src="src/ui/app.js"></script>
+</body>
+</html>
