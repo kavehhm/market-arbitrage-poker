@@ -11,6 +11,7 @@ import { evaluate } from '../engine/evaluator.js';
 export const PICKERS = {
   grid: 'Grid + quick fills',
   profile: 'Player profile',
+  board: 'Board strength',
 };
 export const DEFAULT_PICKER = 'grid';
 
@@ -191,9 +192,49 @@ function profilePicker(el, { setText, getBoard }) {
   return { refresh: apply, init: () => el.querySelectorAll('.pick-cards').forEach((g) => g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st[g.dataset.k]))) };
 }
 
+// ---------- picker C: board strength sliders ----------
+function boardPicker(el, { setText, getBoard }) {
+  const keep = [1, 1, 0.6, 0.3];
+  const st = { frac: 0.3 };
+  el.innerHTML = `
+    <label class="pick-slider"><span>Hands they started with: top <output data-o="frac">30</output>% of starting hands</span>
+      <input type="range" data-k="frac" min="5" max="80" step="1" value="30"></label>
+    <div class="pick-q">On this board, how often do they still have…</div>
+    ${BUCKETS.map((b, k) => `
+      <label class="pick-slider bucket-s"><span><b>${b.name}</b> <i>${b.eg}</i></span>
+        <span class="bucket-val"><output data-o="${k}">${Math.round(keep[k] * 100)}</output>% <small data-share="${k}"></small></span>
+        <input type="range" data-k="${k}" min="0" max="100" step="5" value="${keep[k] * 100}"></label>`).join('')}
+    <p class="pick-note" data-note>100% keeps every such hand, 0% says they never have it here.</p>`;
+  const note = el.querySelector('[data-note]');
+  const shares = () => {
+    try {
+      bucketShares(getBoard(), topRange(st.frac)).forEach((s, k) => { el.querySelector(`[data-share="${k}"]`).textContent = `(${Math.round(s * 100)}% of start)`; });
+    } catch { /* board not complete yet */ }
+  };
+  const apply = () => {
+    const base = topRange(st.frac);
+    try {
+      shares();
+      setText(shapeByBuckets(getBoard(), base, keep));
+      note.textContent = '100% keeps every such hand, 0% says they never have it here.';
+    } catch (e) {
+      setText(formatRange(base));
+      note.textContent = `${e.message}, then move the sliders.`;
+    }
+  };
+  el.querySelectorAll('input[type=range]').forEach((s) => s.addEventListener('input', () => {
+    const k = s.dataset.k, v = Number(s.value) / 100;
+    if (k === 'frac') st.frac = v; else keep[Number(k)] = v;
+    el.querySelector(`[data-o="${k}"]`).textContent = Math.round(v * 100);
+    apply();
+  }));
+  return { refresh: apply, init: shares };
+}
+
 /** Mount picker `kind` into `el`. Returns { refresh } when the picker depends on the board. */
 export function mountPicker(kind, el, ctx) {
   if (kind === 'profile') return profilePicker(el, ctx);
+  if (kind === 'board') return boardPicker(el, ctx);
   gridPicker(el, ctx);
   return {};
 }
