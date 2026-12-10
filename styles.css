@@ -286,3 +286,5 @@ table.ev .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3
 .editor details.fine[open] { display: grid; }
 .editor details.fine summary { cursor: pointer; font-size: 13px; color: var(--felt); }
 .editor details.fine > label, .editor details.fine > .paint, .editor details.fine > .mini-grid { margin-top: 8px; }
+.lowconf { background: #fbf3df; border: 1px solid #ecd9a6; color: #6b5414; border-radius: var(--radius-sm); padding: 8px 10px; font-size: 13px; margin-bottom: 10px; }
+#solving-cancel { margin-top: 10px; }

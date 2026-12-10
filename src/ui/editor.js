@@ -132,6 +132,7 @@ export function openEditor({ config, hero, onSolve }) {
     const heroIn = { player: Number(fd.get('heroPlayer')), hand: fd.get('heroHand') };
     dlg.close();
     const res = await onSolve(cfg, heroIn);
+    if (res?.cancelled) { openEditor({ config: cfg, hero: heroIn, onSolve }); return; }
     if (res?.error) {
       openEditor({ config: cfg, hero: heroIn, onSolve });
       document.getElementById('editor-err').textContent = res.error;

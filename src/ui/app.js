@@ -1,5 +1,5 @@
 import { Spot } from '../engine/spot.js';
-import { Solver } from '../engine/solver.js';
+import { Solver, importResult } from '../engine/solver.js';
 import { explainHand, nodeSummary, player, strategyOf } from '../engine/explain.js';
 import { CLASS_LABELS, classIndexOfCombo } from '../engine/range.js';
 import { normalizeCombo, parseCard, rankOf, suitOf, RANKS, SUITS, SUIT_SYMBOLS } from '../engine/cards.js';
@@ -47,6 +47,48 @@ function actionColors(node) {
 }
 const mixBar = (freqs, colors) => freqs.map((f, a) => (f > 0.001 ? `<i style="width:${(f * 100).toFixed(2)}%;background:${colors[a]}"></i>` : '')).join('');
 
+// The solve runs in a Web Worker so big custom ranges can't freeze the page; Cancel terminates it.
+let activeWorker = null;
+function solveInWorker(config, onProgress) {
+  return new Promise((resolve, reject) => {
+    let w;
+    try { w = new Worker(new URL('../engine/worker.js', import.meta.url), { type: 'module' }); } catch (e) { reject(e); return; }
+    activeWorker = { worker: w, resolve };
+    let started = false;
+    w.onmessage = (e) => {
+      const m = e.data;
+      started = true;
+      if (m.type === 'progress') onProgress(m.iter, m.expl);
+      else { activeWorker = null; w.terminate(); resolve(m.type === 'done' ? { result: m.result } : { error: m.message }); }
+    };
+    w.onerror = (e) => { activeWorker = null; w.terminate(); if (started) resolve({ error: e.message || 'Solver crashed' }); else reject(e); };
+    w.postMessage({ config, target: TARGET_EXPLOITABILITY, maxIters: MAX_ITERS });
+  });
+}
+function cancelSolve() {
+  if (!activeWorker) return;
+  activeWorker.worker.terminate();
+  activeWorker.resolve({ cancelled: true });
+  activeWorker = null;
+}
+async function solveOnMainThread(spot, onProgress) {
+  const solver = new Solver(spot);
+  const t0 = performance.now();
+  while (solver.iter < MAX_ITERS) {
+    solver.run(25);
+    if (solver.iter % 50 === 0) {
+      const expl = solver.exploitability();
+      onProgress(solver.iter, expl);
+      await new Promise((r) => setTimeout(r, 0));
+      if (expl <= TARGET_EXPLOITABILITY) break;
+    }
+  }
+  const summary = solver.analyze();
+  summary.ms = performance.now() - t0;
+  spot.summary = summary;
+  return {};
+}
+
 // ---------- solving ----------
 async function solve(config, hero, meta = {}) {
   let spot;
@@ -61,27 +103,26 @@ async function solve(config, hero, meta = {}) {
     const clash = [heroKey.slice(0, 2), heroKey.slice(2)].some((c) => spot.board.includes(parseCard(c)));
     return { error: clash ? `Your hand ${heroKey} uses a card that is on the board.` : `Your hand ${heroKey} is not in the ${plain(player(hero.player))} range. Add it to the range (for example "${heroKey}") or change the hand.` };
   }
-  const solver = new Solver(spot);
   const overlay = $('solving');
   overlay.hidden = false;
   $('solving-text').textContent = `Solving ${spot.n[0]} vs ${spot.n[1]} hand combos…`;
-  let expl = Infinity;
-  const t0 = performance.now();
-  while (solver.iter < MAX_ITERS) {
-    solver.run(25);
-    if (solver.iter % 50 === 0) {
-      expl = solver.exploitability();
-      const progress = Math.min(1, Math.log(Math.max(expl, TARGET_EXPLOITABILITY) / 50) / Math.log(TARGET_EXPLOITABILITY / 50));
-      $('solving-bar').style.width = `${Math.max(5, progress * 100)}%`;
-      $('solving-sub').textContent = `${solver.iter} iterations · ${expl.toFixed(2)}% of pot from perfect play`;
-      await new Promise((r) => setTimeout(r, 0));
-      if (expl <= TARGET_EXPLOITABILITY) break;
-    }
+  $('solving-bar').style.width = '5%';
+  $('solving-sub').textContent = 'Starting…';
+  const onProgress = (iter, expl) => {
+    const progress = Math.min(1, Math.log(Math.max(expl, TARGET_EXPLOITABILITY) / 50) / Math.log(TARGET_EXPLOITABILITY / 50));
+    $('solving-bar').style.width = `${Math.max(5, progress * 100)}%`;
+    $('solving-sub').textContent = `${iter} iterations · ${expl.toFixed(2)}% of pot from perfect play`;
+  };
+  let outcome;
+  try {
+    outcome = await solveInWorker(config, onProgress);
+  } catch {
+    outcome = await solveOnMainThread(spot, onProgress); // e.g. browsers without module workers
   }
-  const summary = solver.analyze();
-  summary.ms = performance.now() - t0;
-  spot.summary = summary;
   overlay.hidden = true;
+  if (outcome.cancelled) return { cancelled: true };
+  if (outcome.error) return { error: outcome.error };
+  if (outcome.result) importResult(spot, outcome.result);
 
   state.spot = spot;
   state.config = config;
@@ -338,6 +379,10 @@ function renderExplain() {
     return;
   }
   const ex = explainHand(spot, node, state.selIndex);
+  // Low confidence: the hand almost never reaches this node, so CFR+ spent little effort on it and the
+  // strategy/EV shown for it are less precise (and the reasons may describe a spot that barely happens).
+  const reachShare = node.reach[p][state.selIndex] / (spot.weights[p][state.selIndex] || 1);
+  const lowConf = reachShare < 0.02;
   const colors = actionColors(node);
   const isHero = p === state.hero.player && state.selIndex === heroIndex();
   const best = ex.actions.reduce((b, a, k) => (a.ev > ex.actions[b].ev ? k : b), 0);
@@ -349,6 +394,7 @@ function renderExplain() {
         <div class="sub">${isHero ? 'Your hand' : `${fmt(player(p))} holding ${esc(ex.handClass)}`} · ${pct(ex.equity)} equity · beats ${pct(ex.percentile)} of own range</div>
       </div>
     </div>
+    ${lowConf ? `<div class="lowconf" role="note"><b>Low confidence.</b> This hand reaches this spot only ${pct(reachShare, reachShare < 0.001 ? 2 : 1)} of the time it is dealt, so the solver spent little effort on it. Treat this play and its reasons as a rough guide.</div>` : ''}
     <div class="verdict">
       <div class="k">${isHero ? (ex.mixed ? 'Best play: mix these two' : 'Best play') : `What ${esc(plain(player(p)))} does${ex.mixed ? ' (a mix)' : ''}`}</div>
       <div class="v">${esc(plain(ex.verdict))}</div>
@@ -396,6 +442,7 @@ async function loadPreset(id) {
   $('preset').value = id;
   const res = await solve(structuredClone(pr.config), pr.hero, { title: pr.title, blurb: pr.blurb, line: pr.line });
   if (res.error) alert(res.error);
+  if (res.cancelled && !state.spot) $('explain').innerHTML = '<p class="empty-state">Solve cancelled. Pick an example spot or set up your own hand.</p>';
 }
 
 $('edit-spot').addEventListener('click', () => {
@@ -410,6 +457,7 @@ $('edit-spot').addEventListener('click', () => {
   });
 });
 
+$('solving-cancel').addEventListener('click', cancelSolve);
 initTips();
 initPresets();
 loadPreset(PRESETS[0].id);
