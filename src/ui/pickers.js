@@ -10,6 +10,7 @@ import { evaluate } from '../engine/evaluator.js';
 
 export const PICKERS = {
   grid: 'Grid + quick fills',
+  profile: 'Player profile',
 };
 export const DEFAULT_PICKER = 'grid';
 
@@ -146,8 +147,53 @@ function gridPicker(el, { setText }) {
   slider.addEventListener('input', () => apply(slider.value / 100));
 }
 
+// ---------- picker B: player profile ----------
+const TYPES = [
+  { id: 'rock', name: 'Rock', desc: 'Only plays premium hands', frac: 0.1 },
+  { id: 'reg', name: 'Solid regular', desc: 'Tight, plays good hands well', frac: 0.2 },
+  { id: 'loose', name: 'Loose aggressive', desc: 'Plays lots of hands, bets a lot', frac: 0.35 },
+  { id: 'station', name: 'Calling station', desc: 'Calls with almost anything', frac: 0.55 },
+];
+const LINES = [
+  { id: 'aggr', name: 'Bet or raised every street', keep: [1, 0.9, 0.25, 0.5] },
+  { id: 'mixed', name: 'Bet some, checked some', keep: [0.8, 1, 0.7, 0.35] },
+  { id: 'called', name: 'Mostly called', keep: [0.35, 1, 1, 0.3] },
+  { id: 'passive', name: 'Checked almost everything', keep: [0.15, 0.6, 1, 1] },
+];
+
+function profilePicker(el, { setText, getBoard }) {
+  const st = { type: 'reg', line: 'mixed' };
+  el.innerHTML = `
+    <div class="pick-q">What kind of player?</div>
+    <div class="pick-cards" data-k="type">${TYPES.map((t) => `<button type="button" data-v="${t.id}"><b>${t.name}</b><span>${t.desc}</span></button>`).join('')}</div>
+    <div class="pick-q">How did they play this hand before the river?</div>
+    <div class="pick-cards two" data-k="line">${LINES.map((l) => `<button type="button" data-v="${l.id}"><b>${l.name}</b></button>`).join('')}</div>
+    <p class="pick-note" data-note></p>`;
+  const note = el.querySelector('[data-note]');
+  const apply = () => {
+    el.querySelectorAll('.pick-cards').forEach((g) => g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st[g.dataset.k])));
+    const t = TYPES.find((x) => x.id === st.type), l = LINES.find((x) => x.id === st.line);
+    const base = topRange(t.frac);
+    try {
+      setText(shapeByBuckets(getBoard(), base, l.keep));
+      note.textContent = `${t.name}, ${l.name.toLowerCase()}. Shaped by how strong each hand is on this board; fine-tune below if you know more.`;
+    } catch (e) {
+      setText(formatRange(base));
+      note.textContent = `${e.message}; for now this is just the ${t.name.toLowerCase()} starting range.`;
+    }
+  };
+  el.querySelectorAll('.pick-cards').forEach((g) => g.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    st[g.dataset.k] = b.dataset.v;
+    apply();
+  }));
+  return { refresh: apply, init: () => el.querySelectorAll('.pick-cards').forEach((g) => g.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === st[g.dataset.k]))) };
+}
+
 /** Mount picker `kind` into `el`. Returns { refresh } when the picker depends on the board. */
 export function mountPicker(kind, el, ctx) {
+  if (kind === 'profile') return profilePicker(el, ctx);
   gridPicker(el, ctx);
   return {};
 }
