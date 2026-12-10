@@ -13,7 +13,7 @@ export const PICKERS = {
   profile: 'Player profile',
   board: 'Board strength',
 };
-export const DEFAULT_PICKER = 'grid';
+export const DEFAULT_PICKER = 'profile'; // chosen after comparing A, B and C (see docs)
 
 export function pickerFromURL() {
   const q = new URLSearchParams(location.search).get('picker');
