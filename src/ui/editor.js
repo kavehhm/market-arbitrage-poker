@@ -1,5 +1,6 @@
 // "Set up your own hand" dialog: board, stacks, ranges (text + paintable grid), bet sizes, your hand.
 import { parseRange, formatRange, CLASS_LABELS } from '../engine/range.js';
+import { mountPicker, pickerFromURL, PICKERS } from './pickers.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -16,9 +17,11 @@ export function openEditor({ config, hero, onSolve }) {
   const c = structuredClone(config || BLANK);
   const h = { ...(hero || { player: 0, hand: '' }) };
   const paintW = [1, 1];
+  const kind = pickerFromURL();
+  const advanced = kind !== 'grid';
 
   form.innerHTML = `
-    <div class="foot-row"><h2>Set up your own hand</h2><button type="button" class="btn" data-close>Close</button></div>
+    <div class="foot-row"><h2>Set up your own hand</h2><span class="picker-tag hint"></span><button type="button" class="btn" data-close>Close</button></div>
     <p class="hint" style="margin:-8px 0 0">Enter the river as it happened. Ranges are the hands each player could have at this point; edit the text or paint the grid.</p>
     <div class="row">
       <label>Board (5 cards)<input type="text" name="board" value="${esc(c.board)}" placeholder="Ks 8s 4d 5c 2h" autocomplete="off"></label>
@@ -30,6 +33,9 @@ export function openEditor({ config, hero, onSolve }) {
     <div class="ranges">
       ${[0, 1].map((p) => `
       <div class="range-box">
+        <h3 class="range-h">${p === 0 ? 'OOP (acts first)' : 'IP (acts last)'}: which hands could they have?</h3>
+        <div class="picker" data-p="${p}" data-kind="${kind}"></div>
+        ${advanced ? '<details class="fine"><summary>Fine-tune: range text and grid</summary>' : ''}
         <label>${p === 0 ? 'OOP' : 'IP'} range<textarea name="range${p}" spellcheck="false">${esc(c.ranges[p])}</textarea></label>
         <div class="paint" data-p="${p}">Paint:
           <button type="button" data-w="1" class="on">100%</button><button type="button" data-w="0.5">50%</button>
@@ -37,6 +43,7 @@ export function openEditor({ config, hero, onSolve }) {
           <button type="button" data-clear>Clear all</button>
         </div>
         <div class="mini-grid" data-p="${p}"></div>
+        ${advanced ? '</details>' : ''}
       </div>`).join('')}
     </div>
     <div class="row">
@@ -97,6 +104,16 @@ export function openEditor({ config, hero, onSolve }) {
       b.parentElement.querySelectorAll('button[data-w]').forEach((x) => x.classList.toggle('on', x === b));
     });
   });
+
+  // Range pickers (parallel prototypes; see src/ui/pickers.js). They write into the textarea.
+  const boardIn = form.querySelector('input[name=board]');
+  const pickers = [0, 1].map((p) => mountPicker(kind, form.querySelector(`.picker[data-p="${p}"]`), {
+    setText: (txt) => { area[p].value = txt; area[p].dispatchEvent(new Event('input')); },
+    getBoard: () => boardIn.value,
+  }));
+  pickers.forEach((pk) => pk.init?.());
+  boardIn.addEventListener('change', () => pickers.forEach((pk) => pk.refresh?.()));
+  form.querySelector('.picker-tag').textContent = `Range picker: ${PICKERS[kind]}`;
 
   form.querySelector('[data-close]').addEventListener('click', () => dlg.close());
   form.onsubmit = async (e) => {
