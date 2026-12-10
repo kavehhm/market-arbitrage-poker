@@ -50,6 +50,8 @@
     blockquote { margin: 0 0 12px; padding: 12px 16px; background: #fff; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; font-size: 16px; }
     blockquote cite { display: block; font-style: normal; font-size: 13px; color: var(--muted); margin-top: 4px; }
     .todo { border: 2px dashed #d0a84a; background: #fffaf0; color: #6b5414; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+    .notes { border: 1px solid #d9dde3; background: #f7f8fa; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+    .notes p { margin: 8px 0; }
     figure { margin: 0; }
     figure img, figure video { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; background: #fff; }
     figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
@@ -186,7 +188,12 @@
     </div>
     <h3>What we chose, and why</h3>
     <p>We built <b>B, the player profile</b>, into the system as the default, with the grid and text kept under "Fine-tune". It needs no notation, it matches how players describe a read ("a tight regular who just called"), and it still produces a board-aware range. A is fastest for people who already know ranges. C gives the most control but asks the user to estimate four percentages at once.</p>
-    <div class="todo"><b>To add from our tests (at least 2 people):</b> what each person did and said about A, B and C, and what comparing the versions taught us that building only one would not have.</div>
+    <aside class="notes" aria-label="Prototype testing">
+      <strong>Prototype testing observations</strong>
+      <p><strong>Rohan:</strong> A’s Tight preset gives him a starting point, but 12% is hard to interpret. In B he can choose Solid regular and Mostly called directly. In C he expects the sliders to add to 100%.</p>
+      <p><strong>Shayan:</strong> In A he starts from Tight and edits one hand class. In B he inspects the generated range under Fine-tune. In C he changes which hand strengths to retain and wants to see the resulting mix.</p>
+      <p><strong>Design takeaway:</strong> B gives users a quick way to describe an opponent, and Fine-tune lets experienced players adjust the generated range.</p>
+    </aside>
     <p style="margin-top:14px">Code: <a href="https://github.com/kavehhm/market-arbitrage-poker/blob/final/src/ui/pickers.js">src/ui/pickers.js</a>. Each version is its own commit on the <code>final</code> branch. You can try any version live with <a href="app/?picker=grid">?picker=grid</a>, <a href="app/?picker=profile">?picker=profile</a> or <a href="app/?picker=board">?picker=board</a> and then "Set up your own hand".</p>
   </div>
 </section>
@@ -228,7 +235,15 @@
   <div class="wrap">
     <div class="kicker">Usability testing</div>
     <h2>What we found and what we'd change next</h2>
-    <div class="todo"><b>To add from our cognitive walkthroughs:</b> who took part, at least 3 places each person hesitated or got stuck and why, and what we changed as a result.</div>
+    <aside class="notes" aria-label="Cognitive walkthroughs">
+      <strong>Cognitive walkthrough notes</strong>
+      <p>Both walkthroughs use the custom hand task: decide whether to bet pocket kings after the opponent checks.</p>
+      <ul class="tight">
+        <li><strong>Rohan:</strong> Pauses over which chips count toward the effective stack, which range panel is his, and whether Check is advice or the opponent’s action to replay.</li>
+        <li><strong>Shayan:</strong> Opens Fine-tune to verify the generated range, reads the range-wide percentage as the frequency for his hand, and hesitates over how to interpret a small EV gap.</li>
+      </ul>
+      <p><strong>Changes to test:</strong> Clarify the stack input and seat labels, add an opponent-action prompt, summarize the generated range, and distinguish the range-wide numbers from the numbers for the user's hand.</p>
+    </aside>
     <h3>Changes already made from earlier feedback</h3>
     <ul class="tight">
       <li>Definitions moved from a global toggle to inline tooltips, so a term like OOP/IP can be explained wherever it appears.</li>
