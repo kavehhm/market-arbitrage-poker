@@ -72,7 +72,7 @@ src/engine/
   worker.js     runs the solve in a Web Worker (progress + cancel)
 src/ui/         plain JavaScript UI (no framework), range editor dialog
   pickers.js    the three range pickers (grid + quick fills, player profile, board strength)
-docs/           project website (GitHub Pages); `npm run build:site` copies the app into docs/app
+site/           project website; `npm run build:site` copies the app into site/app, and the gh-pages branch publishes site/
 src/presets.js  example spots
 ```
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 120" role="img" aria-labelledby="t">
+  <title id="t">Rationale: the river solver that tells you why</title>
+  <defs>
+    <clipPath id="spade"><path d="M60 16 C46 34 22 46 22 68 C22 84 40 92 54 80 C52 88 48 95 42 100 L78 100 C72 95 68 88 66 80 C80 92 98 84 98 68 C98 46 74 34 60 16 Z"/></clipPath>
+  </defs>
+  <rect width="120" height="120" rx="28" fill="#14453a"/>
+  <g clip-path="url(#spade)">
+    <rect x="0" y="0" width="120" height="57" fill="#f3f1e8"/>
+    <rect x="14" y="60" width="92" height="8" rx="4" fill="#f3f1e8"/>
+    <rect x="14" y="71" width="92" height="8" rx="4" fill="#c79a2c"/>
+    <rect x="14" y="82" width="56" height="8" rx="4" fill="#f3f1e8"/>
+    <rect x="14" y="93" width="92" height="8" rx="4" fill="#f3f1e8"/>
+  </g>
+  <text x="146" y="72" font-family="Georgia, 'Instrument Serif', serif" font-size="58" fill="#14453a">Rationale</text>
+  <text x="148" y="100" font-family="'Helvetica Neue', Arial, sans-serif" font-size="14" letter-spacing="1.2" fill="#66716b">THE RIVER SOLVER THAT TELLS YOU WHY</text>
+</svg>

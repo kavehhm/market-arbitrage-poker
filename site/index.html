@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rationale — a river poker solver that tells you why · CS 188 Fall 2026</title>
+  <meta name="description" content="Rationale solves a heads-up river poker spot and explains, in plain language and with numbers from the solve, why each hand is played the way it is.">
+  <link rel="icon" href="assets/logo-mark.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --felt: #14453a; --felt-deep: #0d3028; --paper: #fbfbf8; --ink: #1b2420; --muted: #5f6b65;
+      --line: #dde2dc; --soft: #eef1ec; --gold: #c79a2c; --cream: #f3f1e8;
+      font-family: 'Instrument Sans', system-ui, sans-serif; color: var(--ink); background: var(--paper);
+      font-size: 17px; line-height: 1.6;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    a { color: var(--felt); text-underline-offset: 3px; }
+    h1, h2, h3 { line-height: 1.15; margin: 0; }
+    h2 { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; font-size: 40px; margin-bottom: 14px; }
+    h3 { font-size: 19px; margin: 22px 0 6px; }
+    p { margin: 0 0 12px; }
+    .wrap { width: min(1080px, 92vw); margin: 0 auto; }
+    nav.top { position: sticky; top: 0; z-index: 10; background: rgba(13,48,40,.96); color: var(--cream); }
+    nav.top .wrap { display: flex; align-items: center; gap: 22px; padding: 10px 0; overflow-x: auto; }
+    nav.top img { width: 30px; height: 30px; border-radius: 8px; }
+    nav.top a { color: #c6d6ce; text-decoration: none; font-size: 14px; white-space: nowrap; }
+    nav.top a:hover { color: #fff; }
+    nav.top .name { font-family: 'Instrument Serif', serif; font-size: 22px; color: var(--cream); margin-right: auto; }
+    header.hero { background: radial-gradient(120% 140% at 50% 0%, #1b5747 0%, var(--felt) 55%, var(--felt-deep) 100%); color: var(--cream); padding: 70px 0 64px; }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
+    .hero h1 { font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 62px; }
+    .hero h1 em { color: #e6c46a; }
+    .hero p.lede { font-size: 20px; color: #d3e0d9; margin: 18px 0 26px; max-width: 34ch; }
+    .hero .shot { border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); width: 100%; display: block; }
+    .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn { display: inline-block; padding: 11px 20px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 15px; }
+    .btn.solid { background: var(--cream); color: var(--felt-deep); }
+    .btn.line { border: 1px solid #4b7d6f; color: var(--cream); }
+    .team { margin-top: 22px; font-size: 14px; color: #a9c0b5; }
+    section { padding: 64px 0; border-bottom: 1px solid var(--line); }
+    section:nth-of-type(even) { background: #f4f5f1; }
+    .kicker { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 6px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; }
+    .three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+    .statement { font-family: 'Instrument Serif', serif; font-size: 30px; line-height: 1.25; max-width: 32ch; }
+    blockquote { margin: 0 0 12px; padding: 12px 16px; background: #fff; border-left: 4px solid var(--gold); border-radius: 0 10px 10px 0; font-size: 16px; }
+    blockquote cite { display: block; font-style: normal; font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .todo { border: 2px dashed #d0a84a; background: #fffaf0; color: #6b5414; border-radius: 12px; padding: 14px 16px; font-size: 15px; }
+    figure { margin: 0; }
+    figure img, figure video { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; background: #fff; }
+    figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+    .proto h3 { margin-top: 12px; }
+    .proto .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; padding: 2px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); }
+    .proto.chosen .card { border: 2px solid var(--felt); }
+    .proto.chosen .tag { background: var(--felt); color: #fff; }
+    .goal { display: grid; grid-template-columns: 40px 1fr; gap: 14px; margin-bottom: 18px; }
+    .goal .n { width: 40px; height: 40px; border-radius: 50%; background: var(--felt); color: #fff; display: grid; place-items: center; font-weight: 700; }
+    .meter { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .meter.ok { background: #dff0e6; color: #1f6a43; } .meter.part { background: #fbeed0; color: #7a5a10; }
+    table { width: 100%; border-collapse: collapse; font-size: 15px; background: #fff; border-radius: 12px; overflow: hidden; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+    tr.us td { background: #eaf4ee; font-weight: 600; }
+    .ds svg { width: 100%; height: auto; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+    ul.tight { margin: 0; padding-left: 20px; } ul.tight li { margin-bottom: 6px; }
+    footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    footer img { height: 44px; }
+    @media (max-width: 820px) {
+      .hero .wrap, .two, .three { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 46px; } h2 { font-size: 32px; }
+    }
+  </style>
+</head>
+<body>
+<nav class="top" aria-label="Sections">
+  <div class="wrap">
+    <img src="assets/logo-mark.svg" alt=""><span class="name">Rationale</span>
+    <a href="#problem">Problem</a><a href="#research">Research</a><a href="#sketches">Sketches</a>
+    <a href="#prototypes">Prototypes</a><a href="#goals">Design goals</a><a href="#demo">Demo</a>
+    <a href="#testing">Testing</a><a href="#space">Design space</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <h1>A poker solver that tells you <em>why</em>.</h1>
+      <p class="lede">Rationale solves a river spot in your browser, then explains each decision in plain language. Every number in the explanation comes from the solve itself.</p>
+      <div class="btns">
+        <a class="btn solid" href="app/">Try it live</a>
+        <a class="btn line" href="#demo">Watch the demo</a>
+        <a class="btn line" href="https://github.com/ucla-cs188-fall26/market-arbitrage-poker">Code on GitHub</a>
+      </div>
+      <p class="team">CS 188 Human-Computer Interaction, UCLA, Fall 2026 · Woyu Wang, King Bi, Kaveh Malekzadeh</p>
+    </div>
+    <img class="shot" src="assets/app-decision.png" alt="Rationale showing a call-or-fold decision: the best play, the EV of each action, and a list of reasons">
+  </div>
+</header>
+
+<section id="problem">
+  <div class="wrap two">
+    <div>
+      <div class="kicker">Problem statement</div>
+      <p class="statement">Poker players of all skill levels who want to improve turn to solvers, but often fail to make progress, because those tools are built for advanced players.</p>
+    </div>
+    <div>
+      <p>A solver gives back a chart of strategies and probabilities. A player can see the optimal action and still not be able to explain how anyone would arrive at it, so they can't recognize the same idea in a real game.</p>
+      <p><b>Our technical insight:</b> the strategy behind a solver decision can be turned into a human-readable explanation the player can reuse. Rationale computes equity, pot odds, minimum defence frequency, the value-to-bluff split of a betting range, blocker effects and break-even fold rates directly from the solved strategy. It then ranks and words the reasons from those numbers. Nothing is hand-written advice.</p>
+      <p><b>Persona:</b> an intermediate player who is serious about improving.</p>
+    </div>
+  </div>
+</section>
+
+<section id="research">
+  <div class="wrap">
+    <div class="kicker">User research</div>
+    <h2>Who we talked to</h2>
+    <div class="two">
+      <div>
+        <p>We ran <b>five semi-structured interviews</b> with poker players of different levels: casual home-game players, a player who relies on feel, and players who already use tools. We also ran <b>one expert interview</b> with a professional tournament player who coaches for a poker organization and plays 25–35 hours a week. Interviews were recorded with permission. We revised our questions after in-class crit and asked some participants follow-up questions asynchronously.</p>
+        <h3>What we heard</h3>
+        <ul class="tight">
+          <li>Players can see what a solver says but <b>not why</b>. Several wanted to understand why a hand is strong in a spot, not just how strong it is.</li>
+          <li>Setting up a specific scenario is hard. One player described how difficult it was to simulate a spot against a tight opponent who only plays very good hands.</li>
+          <li>The barrier to entry is high, and paid tools hide the advanced features. A free tool that adds some explanation still leaves a lot to improve.</li>
+          <li>Our expert said explanations would be very useful for beginners, even though some solver decisions have no intuitive explanation.</li>
+          <li>Casual players have little interest in study tools, so our users are people who already play and want to improve.</li>
+        </ul>
+      </div>
+      <div>
+        <!-- Replace these paraphrases with verbatim quotes from the interview recordings (Drive folder). -->
+        <blockquote>Wants to see <b>why</b> certain hands are strong in a given scenario, not just how strong they are.<cite>Interview 3 (paraphrased from our notes)</cite></blockquote>
+        <blockquote>It is very hard for most players to understand the reasoning behind solver results.<cite>Expert interview, professional tournament player (paraphrased)</cite></blockquote>
+        <blockquote>Setting up the simulation for a specific scenario, like against a tight player who only plays really good hands, was difficult.<cite>Interview 2 (paraphrased)</cite></blockquote>
+        <div class="todo"><b>To add:</b> 2–3 verbatim participant quotes from the interview recordings, in place of the paraphrases above.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="sketches">
+  <div class="wrap">
+    <div class="kicker">Sketches and storyboards</div>
+    <h2>Where it started</h2>
+    <p>Our early sketches explored how to show a solver result: as a decision tree, as the familiar 13×13 hand chart, or as a list of reasons. We kept the chart because it is what experienced players already read, and we put the reasons next to it.</p>
+    <div class="todo"><b>To add:</b> photos or scans of our sketches and storyboard from Core Assignments 1–3 (put them in <code>site/assets/sketches/</code> and list them here).</div>
+  </div>
+</section>
+
+<section id="prototypes">
+  <div class="wrap">
+    <div class="kicker">Parallel prototyping</div>
+    <h2>Three ways to say what your opponent could have</h2>
+    <p>In our Core 3 plan, range setup was the <b>most serious risk</b>. Solvers need a range for each player, the set of hands they could hold, and entering it as text or by painting a 13×13 grid is exactly the expert-only setup our research flagged. So we prototyped three versions in parallel. All three write into the same range text, so an expert can still fine-tune the result.</p>
+    <p><b>Assumption we were challenging:</b> that players think about an opponent's range as a list of starting hands. Versions B and C ask instead about the <i>player</i> and about <i>hand strength on this board</i>, which is how players talk about their reads.</p>
+    <div class="three" style="margin-top:24px">
+      <div class="proto">
+        <div class="card">
+          <span class="tag">A · GRID + QUICK FILLS</span>
+          <h3>Start from "top X%", then paint</h3>
+          <p>Keeps the expert grid and adds one-click Tight, Standard, Loose and Very loose fills plus a slider. <i>Explores:</i> is a faster starting point enough, or is the grid itself the problem?</p>
+          <figure><img src="assets/proto-a-grid.png" alt="Prototype A: quick-fill buttons and a top-percent slider above the hand grid"></figure>
+        </div>
+      </div>
+      <div class="proto chosen">
+        <div class="card">
+          <span class="tag">B · PLAYER PROFILE · CHOSEN</span>
+          <h3>Describe the player and the line</h3>
+          <p>Pick a player type (rock, solid regular, loose aggressive, calling station) and how they played the hand. Rationale builds the range and shapes it by hand strength on this board. <i>Explores:</i> can players set up a range without knowing range notation at all?</p>
+          <figure><img src="assets/proto-b-profile.png" alt="Prototype B: cards for player type and for how they played the hand"></figure>
+        </div>
+      </div>
+      <div class="proto">
+        <div class="card">
+          <span class="tag">C · BOARD STRENGTH</span>
+          <h3>Sliders for each strength of hand</h3>
+          <p>Sliders for how often they still have very strong, good, medium and weak hands on this board, showing each bucket's share. <i>Explores:</i> do players reason about made hands on the river better than about starting hands?</p>
+          <figure><img src="assets/proto-c-board.png" alt="Prototype C: four sliders for very strong, good, medium and weak hands"></figure>
+        </div>
+      </div>
+    </div>
+    <h3>What we chose, and why</h3>
+    <p>We built <b>B, the player profile</b>, into the system as the default, with the grid and text kept under "Fine-tune". It needs no notation, it matches how players describe a read ("a tight regular who just called"), and it still produces a board-aware range. A is fastest for people who already know ranges. C gives the most control but asks the user to estimate four percentages at once.</p>
+    <div class="todo"><b>To add from our tests (at least 2 people):</b> what each person did and said about A, B and C, and what comparing the versions taught us that building only one would not have.</div>
+    <p style="margin-top:14px">Code: <a href="https://github.com/ucla-cs188-fall26/market-arbitrage-poker/blob/final/src/ui/pickers.js">src/ui/pickers.js</a>. Each version is its own commit on the <code>final</code> branch. You can try any version live with <a href="app/?picker=grid">?picker=grid</a>, <a href="app/?picker=profile">?picker=profile</a> or <a href="app/?picker=board">?picker=board</a> and then "Set up your own hand".</p>
+  </div>
+</section>
+
+<section id="goals">
+  <div class="wrap">
+    <div class="kicker">Design goals</div>
+    <h2>How the final system measures up</h2>
+    <div class="goal"><div class="n">1</div><div>
+      <h3 style="margin-top:0">Usable without extensive poker knowledge <span class="meter part">partly met</span></h3>
+      <p>Example spots open already solved. Every jargon term (EV, MDF, blockers, OOP/IP…) has a tap-for-definition tooltip, and ranges can now be set up by describing the player. <b>Where it falls short:</b> a custom hand still needs the board, pot and stack typed in. The player-profile mapping is our own heuristic, not fitted to real player data. Explanations assume the user already knows the rules of poker, which was our riskiest assumption in Core 2.</p>
+    </div></div>
+    <div class="goal"><div class="n">2</div><div>
+      <h3 style="margin-top:0">Users can understand and explain the strategy <span class="meter ok">met for river spots</span></h3>
+      <p>For every hand the system shows the best play, the EV of each option, and a ranked list of reasons with the numbers behind them. Users can click any hand, theirs or the opponent's, and play the hand forward. Reasons for hands that rarely reach a spot are now marked <b>low confidence</b>. <b>Where it falls short:</b> river only (turn and flop need chance nodes), and some equilibrium mixes have no intuitive reason. When two actions are worth the same, the system says so honestly instead of making up a story.</p>
+    </div></div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="kicker">Demo</div>
+    <h2>The core scenarios</h2>
+    <div class="two">
+      <figure>
+        <video controls preload="metadata" poster="assets/scenario-1-poster.jpg" src="media/scenario-1-study-a-spot.mp4"></video>
+        <figcaption><b>Scenario 1, study a hard spot:</b> pick an example river spot, get the best play and its EV, read why, compare other hands, and play the hand forward.</figcaption>
+      </figure>
+      <figure>
+        <video controls preload="metadata" poster="assets/scenario-2-poster.jpg" src="media/scenario-2-review-your-hand.mp4"></video>
+        <figcaption><b>Scenario 2, review a hand you played:</b> enter the board and your hand, describe both players with the profile picker, solve in the background, and read why the best size is best.</figcaption>
+      </figure>
+    </div>
+    <p style="margin-top:16px">Both scenarios serve the same persona and end in the same explanation view. They differ in where the spot comes from (a curated example vs. the user's own hand) and in the goal (learning a concept vs. checking a real decision).</p>
+  </div>
+</section>
+
+<section id="testing">
+  <div class="wrap">
+    <div class="kicker">Usability testing</div>
+    <h2>What we found and what we'd change next</h2>
+    <div class="todo"><b>To add from our cognitive walkthroughs:</b> who took part, at least 3 places each person hesitated or got stuck and why, and what we changed as a result.</div>
+    <h3>Changes already made from earlier feedback</h3>
+    <ul class="tight">
+      <li>Definitions moved from a global toggle to inline tooltips, so a term like OOP/IP can be explained wherever it appears.</li>
+      <li>We kept the familiar hand chart rather than a search-tree view, because experienced players already read charts.</li>
+      <li>Range setup was our most serious known problem, so we added the player-profile picker (above).</li>
+      <li>Large custom ranges could freeze the page. The solve now runs in a Web Worker with a progress bar and a Cancel button.</li>
+      <li>Reasons for hands that almost never reach a spot are flagged as low confidence.</li>
+    </ul>
+    <h3>Next</h3>
+    <ul class="tight">
+      <li>Turn and flop solving (chance nodes), so a whole hand can be reviewed.</li>
+      <li>Fit the player-profile ranges to real hand-history data instead of our heuristic.</li>
+      <li>An optional exploitative mode, as crit feedback suggested that beginners and intermediates may gain more from exploiting opponents than from GTO.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="space" class="ds">
+  <div class="wrap">
+    <div class="kicker">Design space</div>
+    <h2>Where Rationale sits among study tools</h2>
+    <p>We split the space of poker study tools along the two things our research said block learners. <b>Setup:</b> how much the player must specify before getting an answer, from a pre-solved library to building the whole game tree. <b>Explanation:</b> what the tool gives back, from raw frequencies and EVs, to grades on your mistakes, to an explanation of why.</p>
+    <svg viewBox="0 0 900 520" role="img" aria-labelledby="dsTitle dsDesc">
+      <title id="dsTitle">Design space of poker study tools</title>
+      <desc id="dsDesc">Horizontal axis: setup effort, from library lookup to fully custom. Vertical axis: explanation depth, from numbers only to grounded why. Rationale is in the upper middle; PioSOLVER and GTO+ are lower right; GTO Wizard lower left to middle; PokerSnowie in the middle; LLM coaching apps upper left but not grounded in a solve.</desc>
+      <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#66716b"/></marker></defs>
+      <rect x="90" y="30" width="780" height="420" fill="#fbfbf8"/>
+      <rect x="90" y="30" width="780" height="140" fill="#eaf4ee"/>
+      <text x="100" y="52" font-size="13" fill="#1f6a43" font-weight="700">EXPLAINS WHY</text>
+      <line x1="90" y1="450" x2="880" y2="450" stroke="#66716b" stroke-width="1.5" marker-end="url(#ar)"/>
+      <line x1="90" y1="450" x2="90" y2="20" stroke="#66716b" stroke-width="1.5" marker-end="url(#ar)"/>
+      <text x="480" y="490" font-size="15" text-anchor="middle" fill="#1b2420">Setup the player must do</text>
+      <text x="100" y="472" font-size="12" fill="#66716b">pick from a library</text>
+      <text x="860" y="472" font-size="12" fill="#66716b" text-anchor="end">build the whole tree</text>
+      <text x="40" y="240" font-size="15" text-anchor="middle" fill="#1b2420" transform="rotate(-90 40 240)">What the tool explains</text>
+      <text x="96" y="440" font-size="12" fill="#66716b">frequencies + EV</text>
+      <text x="96" y="300" font-size="12" fill="#66716b">grades your mistakes</text>
+      <g font-size="14">
+        <circle cx="760" cy="395" r="9" fill="#7391b8"/><text x="775" y="400">PioSOLVER</text>
+        <circle cx="680" cy="410" r="9" fill="#7391b8"/><text x="600" y="432">GTO+</text>
+        <circle cx="200" cy="360" r="9" fill="#7391b8"/><text x="215" y="365">GTO Wizard (library, trainer)</text>
+        <circle cx="430" cy="380" r="9" fill="#7391b8"/><text x="445" y="385">GTO Wizard AI custom solves</text>
+        <circle cx="260" cy="280" r="9" fill="#e0823f"/><text x="275" y="285">PokerSnowie (AI grades your play)</text>
+        <circle cx="160" cy="120" r="9" fill="#bbb" stroke="#888" stroke-dasharray="3 2"/><text x="175" y="118">LLM poker-coach apps</text>
+        <text x="175" y="136" font-size="12" fill="#66716b">fluent, but not grounded in a solve</text>
+        <circle cx="470" cy="85" r="13" fill="#14453a" stroke="#c79a2c" stroke-width="3"/><text x="492" y="82" font-weight="700">Rationale</text>
+        <text x="492" y="100" font-size="12" fill="#66716b">custom river spot, profile setup, reasons computed from the solve</text>
+      </g>
+    </svg>
+    <div style="margin-top:24px">
+      <table>
+        <thead><tr><th>System</th><th>Setup</th><th>What you get back</th><th>Values it embodies</th></tr></thead>
+        <tbody>
+          <tr><td>PioSOLVER</td><td>Desktop; you define ranges, sizes and the tree</td><td>Exact frequencies, EVs, node locking</td><td>Precision and control for experts; your time and knowledge are assumed</td></tr>
+          <tr><td>GTO+</td><td>Desktop, cheaper; custom trees</td><td>Frequencies and EVs</td><td>Access to solving for less money, still expert setup</td></tr>
+          <tr><td>GTO Wizard</td><td>Browser; huge pre-solved library plus AI custom solves; trainer and hand review</td><td>Frequencies, EVs, reports, drills, EV loss on your hands</td><td>Convenience and volume of practice, sold as a subscription; numbers stay the main output</td></tr>
+          <tr><td>PokerSnowie</td><td>Play against a neural-network AI</td><td>Error grades and equity loss on each decision</td><td>Objective feedback: you learn <i>that</i> you erred, less <i>why</i></td></tr>
+          <tr><td>LLM coaching apps</td><td>Chat about a hand</td><td>Fluent, conversational advice</td><td>Approachability, but plausible-sounding claims with no solve behind them</td></tr>
+          <tr class="us"><td>Rationale</td><td>Browser, no install; pick an example or describe the players</td><td>Best play, EVs, and ranked reasons computed from the solve, with low-confidence flags</td><td>Understanding over memorizing; honesty about what the solver can't explain</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="two" style="margin-top:24px">
+      <div>
+        <h3>Why these dimensions</h3>
+        <p>They map directly onto our two design goals and the two complaints from our research: setup is too hard, and results come with no reasoning. Other dimensions, like price, game type or platform, separate the commercial tools from each other but don't separate them from the learner's problem.</p>
+        <h3>What's novel</h3>
+        <p>Rationale is in the upper middle. It explains like a coach, but every claim is a number from an actual equilibrium solve, and it asks the user to describe players rather than build trees. Most tools sit at the bottom, where explanation is left to the user. The LLM apps sit at the top left without a solve behind them. GTO Wizard users have publicly asked for an assistant that explains solver decisions in plain language using the tool's own solve data, which suggests the upper middle is wanted and still open.</p>
+      </div>
+      <div>
+        <h3>Implicit values</h3>
+        <p>The bottom of the space values correctness and treats the user as an expert who brings their own interpretation. The library tools value convenience and repetition, which can teach players to memorize frequencies. The chatbot corner values approachability over truth. Our problem statement values the learner's own understanding, which puts us at the top. Our insistence on computed reasons and confidence flags is a bet that trust matters more than fluency.</p>
+        <h3>Revising the problem statement?</h3>
+        <p>Mapping the space sharpened it. The gap is not that players lack information, since solvers give plenty. It is that the explanation and the setup both assume expertise. We would now say: <i>"Players who want to improve turn to solvers, but fail to make progress because getting a spot in and getting a reason out both require expertise they don't have yet."</i></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <img src="assets/logo.svg" alt="Rationale logo">
+    <span>CS 188, UCLA, Fall 2026 · Woyu Wang, King Bi, Kaveh Malekzadeh · <a href="https://github.com/ucla-cs188-fall26/market-arbitrage-poker">GitHub</a> · <a href="app/">Live app</a></span>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Copies the app into docs/app so GitHub Pages (serving /docs) hosts a live, zero-install demo next to the project site.
+# Copies the app into site/app so the GitHub Pages build (gh-pages branch = contents of site/) hosts a live, zero-install demo next to the project site.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-rm -rf docs/app
-mkdir -p docs/app
-cp -r index.html styles.css src assets docs/app/
-echo "Built docs/app"
+rm -rf site/app
+mkdir -p site/app
+cp -r index.html styles.css src assets site/app/
+echo "Built site/app"

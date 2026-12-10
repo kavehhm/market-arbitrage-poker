@@ -4,3 +4,6 @@ node_modules/
 docs/
 
 .DS_Store
+
+# built copy of the app for the website (published on the gh-pages branch)
+site/app/
